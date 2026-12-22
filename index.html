@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moroz Music</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: #000; color: #fff; height: 100vh; overflow: hidden; }
+
+    #authScreen {
+      position: fixed; inset: 0; background: #000; z-index: 1000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    }
+    #authScreen h1 { font-size: 32px; margin-bottom: 6px; }
+    #authScreen input {
+      width: 85%; max-width: 360px; padding: 14px; border-radius: 10px;
+      border: 1px solid #333; background: #111; color: #fff; font-size: 16px;
+    }
+    #authScreen button {
+      width: 85%; max-width: 360px; padding: 14px; border-radius: 10px; border: none;
+      background: #ff2a2a; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #authScreen button.alt { background: #222; }
+    #authScreen button.google {
+      background: #fff; color: #000; display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .divider { color: #555; font-size: 13px; }
+    #authError { color: #ff5555; font-size: 14px; min-height: 18px; }
+
+    #app { display: none; flex-direction: column; height: 100vh; }
+
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; }
+    .logo { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .snow-icon { background: #fff; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 20px; }
+    .search-btn { font-size: 22px; background: none; border: none; color: #fff; cursor: pointer; }
+
+    .search-bar { display: none; padding: 10px 20px; background: #111; }
+    .search-bar.active { display: flex; gap: 10px; }
+    .search-bar input { flex: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid #444; background: #222; color: #fff; outline: none; }
+
+    .main-content {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; text-align: center;
+      background: radial-gradient(circle at center, #ff0000 0%, #b30000 25%, #660000 50%, #000 100%);
+    }
+    .wave-title { font-size: 44px; font-weight: 900; text-transform: uppercase; text-shadow: 0 0 30px rgba(255,0,0,0.8); margin-bottom: 30px; }
+    .play-btn {
+      width: 90px; height: 90px; border-radius: 50%; background: #ffff00; border: none;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 0 30px rgba(255,255,0,0.7); transition: transform 0.2s;
+    }
+    .play-btn:hover { transform: scale(1.05); }
+    .play-btn svg { width: 40px; height: 40px; fill: #000; margin-left: 6px; }
+    .song-title { font-size: 24px; font-weight: 700; position: absolute; bottom: 80px; width: 100%; text-align: center; padding: 0 20px; text-shadow: 0 0 10px #000; }
+    .progress-bar {
+      position: absolute; bottom: 50px; width: 80%; height: 5px; background: #444;
+      border-radius: 3px; cursor: pointer; overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: #ffff00; }
+    .time-info { position: absolute; bottom: 25px; font-size: 12px; color: #ccc; }
+
+    .bottom-nav { display: flex; justify-content: space-around; align-items: center; padding: 15px 20px; background: rgba(0,0,0,0.9); border-top: 1px solid #222; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #aaa; cursor: pointer; background: none; border: none; }
+    .nav-item.active { color: #ffaa00; }
+    .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: #1a1a1a; padding: 25px; border-radius: 16px; width: 90%; max-width: 400px; border: 1px solid #333; }
+    .modal-content h2 { margin-bottom: 15px; font-size: 20px; }
+    .modal-content input[type="text"], .modal-content input[type="file"] {
+      width: 100%; padding: 12px; margin-bottom: 12px; background: #222; border: 1px solid #444; border-radius: 8px; color: #fff;
+    }
+    .modal-content button { width: 100%; padding: 12px; background: #ffaa00; border: none; border-radius: 8px; font-weight: bold; color: #000; cursor: pointer; }
+    .modal-content button.cancel { background: #333; color: #fff; margin-top: 8px; }
+    .modal-content .status { font-size: 13px; color: #ffaa00; margin-bottom: 8px; min-height: 16px; }
+
+    .song-list { position: absolute; inset: 0; background: #000; z-index: 20; overflow-y: auto; display: none; padding: 20px; }
+    .song-list.active { display: block; }
+    .song-list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid #222; }
+    .song-list-item .info { flex: 1; cursor: pointer; }
+    .song-list-item .info h3 { font-size: 16px; }
+    .song-list-item .info p { font-size: 12px; color: #888; }
+    .like-btn { font-size: 20px; background: none; border: none; cursor: pointer; color: #aaa; }
+    .like-btn.liked { color: #ff2a2a; }
+
+    .top-right { display: flex; align-items: center; gap: 14px; }
+    .logout-btn { background: none; border: none; color: #ff5555; font-size: 14px; cursor: pointer; }
+    .user-name { font-size: 12px; color: #aaa; }
+  </style>
+</head>
+<body>
+
+  <div id="authScreen">
+    <h1>Moroz ❄️ Music</h1>
+    <input id="username" type="text" placeholder="Логин" autocomplete="username">
+    <input id="password" type="password" placeholder="Пароль" autocomplete="current-password">
+    <button id="loginBtn">Войти</button>
+    <button id="registerBtn" class="alt">Зарегистрироваться</button>
+    <div class="divider">— или —</div>
+    <button id="googleBtn" class="google">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Войти через Google
+    </button>
+    <div id="authError"></div>
+  </div>
+
+  <div id="app">
+    <div class="header">
+      <div class="logo"><span>Moroz</span><span class="snow-icon">❄</span><span>Music</span></div>
+      <div class="top-right">
+        <span class="user-name" id="userName"></span>
+        <button class="search-btn" onclick="toggleSearch()">🔍</button>
+        <button class="logout-btn" onclick="logout()">Выйти</button>
+      </div>
+    </div>
+
+    <div class="search-bar" id="searchBar">
+      <input type="text" id="searchInput" placeholder="Поиск песен..." oninput="filterSongs()">
+      <button onclick="toggleSearch()" style="background:none;border:none;color:#fff;font-size:18px;">✕</button>
+    </div>
+
+    <div class="main-content" id="mainView">
+      <div class="wave-title" id="waveTitle">Моя волна</div>
+      <button class="play-btn" onclick="togglePlay()">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <div class="song-title" id="currentSongTitle">Название песни</div>
+      <div class="progress-bar" id="progressBar" onclick="seek(event)">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="time-info"><span id="curTime">0:00</span> / <span id="durTime">0:00</span></div>
+      <audio id="audio"></audio>
+    </div>
+
+    <div class="song-list" id="songList">
+      <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+        <h2 id="listTitle">Все песни</h2>
+        <button onclick="closeList()" style="background:none;border:none;color:#fff;font-size:18px;">✕</button>
+      </div>
+      <div id="songListContainer"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" id="navMain" onclick="showMain()">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2z"/></svg>
+        <span>Волна</span>
+      </button>
+      <button class="nav-item" id="navSongs" onclick="showAllSongs()">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+        <span>Песни</span>
+      </button>
+      <button class="nav-item" id="navLiked" onclick="showLikedSongs()">
+        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span>Лайки</span>
+      </button>
+      <button class="nav-item" id="navAdd" onclick="showAddSong()" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        <span>Добавить</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal" id="addModal">
+    <div class="modal-content">
+      <h2>Добавить песню</h2>
+      <div class="status" id="uploadStatus"></div>
+      <input type="text" id="songName" placeholder="Название песни">
+      <input type="text" id="songArtist" placeholder="Исполнитель">
+      <input type="text" id="songUrl" placeholder="Ссылка на MP3 (необязательно)">
+      <input type="file" id="songFile" accept="audio/*">
+      <button id="uploadBtn" onclick="addSong()">Добавить</button>
+      <button class="cancel" onclick="closeAddModal()">Отмена</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+             GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getDatabase, ref, push, set, get, remove, update }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getFirestore, collection, doc, setDoc, getDocs, arrayUnion }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDty2oBXQYa5bPDLlbCv-oBVx0PMcy6CAs",
+      authDomain: "tema-71232.firebaseapp.com",
+      databaseURL: "https://tema-71232-default-rtdb.firebaseio.com",
+      projectId: "tema-71232",
+      storageBucket: "tema-71232.firebasestorage.app",
+      messagingSenderId: "87444275594",
+      appId: "1:87444275594:web:e5d1914703640489c7c873"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app);
+    const firestore = getFirestore(app);
+
+    let currentUser = null;
+    let songs = [];
+    let isAdmin = false;
+    let currentSong = null;
+
+    let localSongs = JSON.parse(localStorage.getItem('moroz_songs')) || [];
+
+    const audio = document.getElementById('audio');
+    const errEl = document.getElementById('authError');
+    const userEl = document.getElementById('username');
+    const passEl = document.getElementById('password');
+
+    function toEmail(login) {
+      return login.includes('@') ? login : login + '@moroz.music';
+    }
+    function displayLogin(user) {
+      if (!user) return '';
+      if (user.email && user.email.endsWith('@moroz.music')) {
+        return user.email.replace('@moroz.music', '');
+      }
+      return user.email || user.displayName || '';
+    }
+
+    document.getElementById('loginBtn').onclick = async () => {
+      errEl.textContent = '';
+      const login = userEl.value.trim();
+      const pass = passEl.value;
+      if (!login || !pass) { errEl.textContent = 'Введите логин и пароль'; return; }
+      try { await signInWithEmailAndPassword(auth, toEmail(login), pass); }
+      catch (e) { errEl.textContent = 'Ошибка входа: ' + e.message; }
+    };
+
+    document.getElementById('registerBtn').onclick = async () => {
+      errEl.textContent = '';
+      const login = userEl.value.trim();
+      const pass = passEl.value;
+      if (!login || !pass) { errEl.textContent = 'Введите логин и пароль'; return; }
+      try { await createUserWithEmailAndPassword(auth, toEmail(login), pass); }
+      catch (e) { errEl.textContent = 'Ошибка регистрации: ' + e.message; }
+    };
+
+    document.getElementById('googleBtn').onclick = async () => {
+      errEl.textContent = '';
+      const provider = new GoogleAuthProvider();
+      try { await signInWithPopup(auth, provider); }
+      catch (e) { errEl.textContent = 'Ошибка Google: ' + e.message; }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) await onLoggedIn(user);
+      else showAuth();
+    });
+
+    function showAuth() {
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('app').style.display = 'none';
+    }
+
+    async function onLoggedIn(user) {
+      currentUser = user;
+      const login = displayLogin(user);
+      isAdmin = (login === 'moroz' || user.email === 'moroz@moroz.music');
+      document.getElementById('navAdd').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('userName').innerText = login;
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      await loadSongs();
+      if (songs.length > 0) {
+        document.getElementById('currentSongTitle').innerText = songs[0].title;
+      }
+    }
+
+    async function logout() { await signOut(auth); }
+
+    async function loadSongs() {
+      let rtdbSongs = [], fsSongs = [];
+
+      try {
+        const snap = await get(ref(rtdb, 'songs'));
+        const val = snap.val() || {};
+        rtdbSongs = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+      } catch (e) { console.warn('RTDB:', e); }
+
+      try {
+        const snap = await getDocs(collection(firestore, 'songs'));
+        fsSongs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      } catch (e) { console.warn('Firestore:', e); }
+
+      const map = new Map();
+      fsSongs.forEach(s => map.set(s.id, s));
+      rtdbSongs.forEach(s => map.set(s.id, s));
+      songs = Array.from(map.values());
+
+      if (songs.length === 0) songs = localSongs.slice();
+      renderSongs();
+    }
+
+    function saveLocalSongs() {
+      localStorage.setItem('moroz_songs', JSON.stringify(songs));
+    }
+
+    function toggleSearch() {
+      document.getElementById('searchBar').classList.toggle('active');
+      if (!document.getElementById('searchBar').classList.contains('active')) {
+        document.getElementById('searchInput').value = '';
+        filterSongs();
+      }
+    }
+
+    function showMain() {
+      document.getElementById('mainView').style.display = 'flex';
+      document.getElementById('songList').classList.remove('active');
+      updateNavActive('navMain');
+    }
+
+    function showAllSongs() {
+      document.getElementById('mainView').style.display = 'none';
+      document.getElementById('songList').classList.add('active');
+      document.getElementById('listTitle').innerText = 'Все песни';
+      renderSongs();
+      updateNavActive('navSongs');
+    }
+
+    function showLikedSongs() {
+      document.getElementById('mainView').style.display = 'none';
+      document.getElementById('songList').classList.add('active');
+      document.getElementById('listTitle').innerText = 'Лайкнутые песни';
+      renderSongs(true);
+      updateNavActive('navLiked');
+    }
+
+    function closeList() { showMain(); }
+
+    function updateNavActive(id) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function showAddSong() {
+      if (!isAdmin) return;
+      document.getElementById('addModal').classList.add('active');
+      document.getElementById('uploadStatus').innerText = '';
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.remove('active');
+      document.getElementById('songName').value = '';
+      document.getElementById('songArtist').value = '';
+      document.getElementById('songUrl').value = '';
+      document.getElementById('songFile').value = '';
+      document.getElementById('uploadStatus').innerText = '';
+    }
+
+    // Чтение файла в Base64
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addSong() {
+      if (!isAdmin) return alert('Только moroz может добавлять песни');
+      const title = document.getElementById('songName').value.trim();
+      const artist = document.getElementById('songArtist').value.trim() || 'Неизвестен';
+      const urlInput = document.getElementById('songUrl').value.trim();
+      const file = document.getElementById('songFile').files[0];
+      const statusEl = document.getElementById('uploadStatus');
+
+      if (!title) return alert('Введите название песни');
+      if (!file && !urlInput) return alert('Выберите файл или вставьте ссылку на MP3');
+
+      statusEl.innerText = 'Обработка...';
+      document.getElementById('uploadBtn').disabled = true;
+
+      try {
+        let url = urlInput;
+        if (file) {
+          if (file.size > 5 * 1024 * 1024) {
+            statusEl.innerText = 'Файл больше 5 МБ — может не загрузиться в RTDB';
+          }
+          url = await fileToBase64(file);
+        }
+
+        const newSong = { title, artist, url };
+        const newRef = push(ref(rtdb, 'songs'));
+        await set(newRef, newSong);
+        newSong.id = newRef.key;
+
+        try { await setDoc(doc(firestore, 'songs', newSong.id), newSong); } catch (e) {}
+
+        newSong.liked = false;
+        songs.push(newSong);
+        saveLocalSongs();
+        statusEl.innerText = 'Готово!';
+        closeAddModal();
+        renderSongs();
+        alert('Песня добавлена!');
+      } catch (e) {
+        statusEl.innerText = 'Ошибка: ' + e.message;
+        console.error(e);
+      } finally {
+        document.getElementById('uploadBtn').disabled = false;
+      }
+    }
+
+    function togglePlay() {
+      if (!audio.src) { playRandomSong(); return; }
+      if (audio.paused) audio.play(); else audio.pause();
+    }
+
+    function playRandomSong() {
+      if (songs.length === 0) return alert('Песен пока нет');
+      playSongObject(songs[Math.floor(Math.random() * songs.length)]);
+    }
+
+    function playSongObject(song) {
+      currentSong = song;
+      document.getElementById('currentSongTitle').innerText = song.title;
+      document.getElementById('waveTitle').innerText = 'Моя волна';
+      audio.src = song.url || '';
+      if (song.url) audio.play().catch(err => console.warn(err));
+      updatePlayIcon();
+    }
+
+    function updatePlayIcon() {
+      const icon = document.getElementById('playIcon');
+      icon.innerHTML = audio.paused
+        ? '<path d="M8 5v14l11-7z"/>'
+        : '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+    }
+
+    audio.addEventListener('play', updatePlayIcon);
+    audio.addEventListener('pause', updatePlayIcon);
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) {
+        document.getElementById('progressFill').style.width =
+          (audio.currentTime / audio.duration) * 100 + '%';
+        document.getElementById('curTime').innerText = formatTime(audio.currentTime);
+        document.getElementById('durTime').innerText = formatTime(audio.duration);
+      }
+    });
+    audio.addEventListener('ended', playRandomSong);
+
+    function seek(e) {
+      const rect = document.getElementById('progressBar').getBoundingClientRect();
+      const pct = (e.clientX - rect.left) / rect.width;
+      if (audio.duration) audio.currentTime = pct * audio.duration;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderSongs(onlyLiked = false) {
+      const container = document.getElementById('songListContainer');
+      container.innerHTML = '';
+      let filtered = songs.slice();
+      if (onlyLiked) filtered = filtered.filter(s => s.liked);
+
+      const searchText = document.getElementById('searchInput').value.toLowerCase();
+      if (searchText) {
+        filtered = filtered.filter(s =>
+          s.title.toLowerCase().includes(searchText) ||
+          (s.artist || '').toLowerCase().includes(searchText)
+        );
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:#888;margin-top:40px;">Песен не найдено</p>';
+        return;
+      }
+
+      filtered.forEach(song => {
+        const div = document.createElement('div');
+        div.className = 'song-list-item';
+        div.innerHTML = `
+          <div class="info">
+            <h3>${song.title}</h3>
+            <p>${song.artist || ''}</p>
+          </div>
+          <button class="like-btn ${song.liked ? 'liked' : ''}">${song.liked ? '❤️' : '🤍'}</button>
+        `;
+        div.querySelector('.info').onclick = () => { playSongObject(song); showMain(); };
+        div.querySelector('.like-btn').onclick = (e) => { e.stopPropagation(); toggleLike(song.id); };
+        container.appendChild(div);
+      });
+    }
+
+    async function toggleLike(id) {
+      const song = songs.find(s => s.id === id);
+      if (!song) return;
+      song.liked = !song.liked;
+      saveLocalSongs();
+
+      if (currentUser) {
+        try {
+          if (song.liked) await set(ref(rtdb, 'users/' + currentUser.uid + '/likes/' + id), true);
+          else await remove(ref(rtdb, 'users/' + currentUser.uid + '/likes/' + id));
+        } catch (e) {}
+        try {
+          await setDoc(doc(firestore, 'users', currentUser.uid),
+            { likes: arrayUnion(id) }, { merge: true });
+        } catch (e) {}
+      }
+      renderSongs(document.getElementById('listTitle').innerText === 'Лайкнутые песни');
+    }
+
+    function filterSongs() {
+      const isLikedView = document.getElementById('listTitle').innerText === 'Лайкнутые песни';
+      renderSongs(isLikedView);
+    }
+
+    window.toggleSearch = toggleSearch;
+    window.showMain = showMain;
+    window.showAllSongs = showAllSongs;
+    window.showLikedSongs = showLikedSongs;
+    window.closeList = closeList;
+    window.showAddSong = showAddSong;
+    window.closeAddModal = closeAddModal;
+    window.addSong = addSong;
+    window.togglePlay = togglePlay;
+    window.seek = seek;
+    window.logout = logout;
+    window.filterSongs = filterSongs;
+  </script>
+</body>
+</html>
