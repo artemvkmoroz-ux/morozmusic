@@ -264,6 +264,14 @@ function render() {
 }
 
 // Плеер
+let blobUrl;
+function playable(url = '') {
+  if (!url.startsWith('data:')) return url;
+  const [head, body] = url.split(',');
+  const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  return blobUrl = URL.createObjectURL(new Blob([bytes], { type: head.slice(5).split(';')[0] }));
+}
 function setCover(el, s, fallback) {
   if (!s?.cover) return el.textContent = fallback;
   const img = new Image(); img.src = s.cover; img.alt = '';
@@ -287,12 +295,14 @@ function play(s, remember = true) {
   $('mini').classList.add('on');
   audio.pause();
   // Визуализатор читает только загруженные файлы: чужие ссылки через него могут играть без звука
-  audio = /^(data|blob):/.test(s.url) ? fx : plain;
+  audio = /^(data|blob):/.test(s.url) && matchMedia('(pointer: fine)').matches ? fx : plain;
   if (audio === fx) connect();
   audio.volume = $('volume').value;
-  audio.src = s.url || '';
+  audio.src = playable(s.url);
   setCover(document.querySelector('.disc'), s, '❄');
-  audio.play().catch(e => console.warn(e));
+  audio.play().catch(e => {
+    if (e.name !== 'AbortError') $('artist').textContent = e.name === 'NotAllowedError' ? 'Нажми ▶ ещё раз' : 'Не удалось воспроизвести: ' + e.name;
+  });
   render();
 }
 function next() {
