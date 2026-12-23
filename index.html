@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moroz Music</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#050b1f">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#050b1f;--ice:#8fe9ff;--frost:#eefaff;--mute:#8b9bc4;--berry:#ff3d6e;--glass:rgba(160,200,255,.09);--line:rgba(160,210,255,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100dvh;overflow:hidden;color:var(--frost);font:16px Onest,system-ui,sans-serif;}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.15)}button:active{transform:scale(.94)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+h1,h2,.logo,#currentSongTitle{font-family:Unbounded,sans-serif}
+input[type=text],input[type=password],input[type=file]{width:100%;padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:var(--glass)}
+.primary{width:100%;padding:14px;border-radius:14px;font-weight:600;color:var(--night);background:linear-gradient(100deg,var(--frost),var(--ice))}
+.ghost{width:100%;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--glass)}
+#authScreen,#app,.modal{position:fixed;inset:0;margin:auto;max-width:560px}
+#authScreen{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px;max-width:420px}
+h1{font-size:44px;line-height:1.05;text-align:center;margin-bottom:18px;text-shadow:0 0 34px #8fe9ff99}
+#authError{color:var(--berry);font-size:14px;min-height:20px;text-align:center}
+#app{display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:16px 20px}
+.logo{font-size:17px;font-weight:800;margin-right:auto}
+#userName{font-size:13px;color:var(--mute);max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.icon{width:40px;height:40px;border-radius:50%;background:var(--glass)}
+#searchBar{display:none;padding:0 20px 10px}#searchBar.active{display:block}
+#mainView{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px 12px;text-align:center}
+.orb{position:relative;width:min(68vw,34vh,280px);aspect-ratio:1;flex:none}
+.orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--ice),#4b6bff,#b45cff,var(--berry),var(--ice));filter:blur(22px);opacity:.55}
+.disc{position:absolute;inset:8px;border-radius:50%;display:grid;place-items:center;font-size:min(30vw,15vh,120px);background:repeating-radial-gradient(#0c1736 0 3px,#101f48 4px 5px);border:1px solid var(--line);text-shadow:0 0 24px var(--ice);animation:spin 9s linear infinite paused}
+.playing .disc{animation-play-state:running}
+.playing .orb::before{animation:spin 4s linear infinite;opacity:.9}
+@keyframes spin{to{transform:rotate(1turn)}}
+#currentSongTitle{font-size:20px;overflow-wrap:anywhere}
+#artist{color:var(--mute);margin-top:6px}
+.seek{width:100%;max-width:380px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:var(--ice);margin-bottom:6px}
+.controls{display:flex;align-items:center;gap:26px}
+.controls .icon{width:54px;height:54px}
+.play{width:80px;height:80px;border-radius:50%;font-size:28px;color:var(--night);background:var(--frost);box-shadow:0 0 40px #8fe9ff88}
+#songList{display:none;flex:1;min-height:0;overflow-y:auto;padding:4px 14px}
+#songList.active{display:block}
+#listTitle{font-size:22px;margin:6px 6px 14px}
+.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px}
+.row:hover,.row.now{background:var(--glass)}
+.pick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
+.cover{width:48px;height:48px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:600;font-size:20px}
+.pick b,.pick small{display:block;overflow-wrap:anywhere}.pick small{color:var(--mute)}
+.row.now b{color:var(--ice)}
+.like{font-size:24px;color:var(--mute);padding:6px}.like.liked{color:var(--berry)}
+.empty{color:var(--mute);text-align:center;margin-top:48px}
+#mini{display:none;align-items:center;gap:12px;margin:0 12px 8px;padding:10px 12px 10px 18px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+#songList.active~#mini.on{display:flex}
+#miniTitle{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+nav{display:flex;gap:6px;margin:0 12px 12px;padding:6px;border-radius:22px;background:var(--glass);border:1px solid var(--line)}
+nav button{flex:1;padding:8px 0;border-radius:16px;font-size:12px;color:var(--mute)}
+nav span{display:block;font-size:20px}
+nav .active{background:var(--frost);color:var(--night)}
+.modal{display:none;z-index:5;max-width:none;background:#020716d9;align-items:center;justify-content:center;padding:20px}
+.modal.active{display:flex}
+.box{width:100%;max-width:400px;display:grid;gap:10px;padding:24px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+#uploadStatus{color:var(--ice);font-size:14px}
+.flake{position:fixed;top:-20px;pointer-events:none;opacity:.35;animation:fall linear infinite;z-index:-1}
+@keyframes fall{to{transform:translate(30px,105vh) rotate(1turn)}}
+.orb{width:min(48vw,24vh,210px);margin:5vh 0}
+#viz{position:absolute;left:-30%;top:-30%;width:160%;height:160%;pointer-events:none}
+.disc{overflow:hidden}.disc img,.cover img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.extra{display:flex;align-items:center;gap:12px;width:100%;max-width:380px;font-size:13px}
+.extra button{padding:8px 12px;border-radius:12px;background:var(--glass);white-space:nowrap}
+.extra .on{background:var(--ice);color:var(--night)}.extra input{margin:0;min-width:0}
+.act{padding:6px;color:var(--mute);font-size:20px}
+.box{max-height:100%;overflow-y:auto}
+html{background:var(--night)}
+:root{--panel:#14234df2;--g1:#1b5c8f88;--g2:#6a2fb066}
+:root[data-theme=night]{--night:#02030a;--ice:#a9b8ff;--panel:#0d1022f2;--g1:#1c245e77;--g2:#2a174a66}
+:root[data-theme=neon]{--night:#0d0221;--ice:#2dfcd0;--berry:#ff2bd6;--panel:#220a45f2;--g1:#ff2bd655;--g2:#00e5ff55;--line:#ff2bd655}
+body::before{content:"";position:fixed;inset:-35%;z-index:-2;background:radial-gradient(circle at 30% 30%,var(--g1),transparent 45%),radial-gradient(circle at 70% 65%,var(--g2),transparent 45%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(12%,-9%) rotate(25deg)}}
+.orb{--bass:0}
+.orb::before{filter:blur(22px) hue-rotate(calc(var(--bass) * 140deg));scale:calc(.95 + var(--bass) * .3)}
+.disc{scale:1.06;transition:scale .5s cubic-bezier(.3,1.4,.5,1)}.playing .disc{scale:.86}
+*{scrollbar-width:thin;scrollbar-color:var(--ice) transparent}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--ice);border-radius:6px}
+.fresh .row{animation:appear .35s ease-out backwards;animation-delay:calc(var(--i) * 35ms)}
+@keyframes appear{from{opacity:0;transform:translateY(14px)}}
+.themes{display:flex;gap:8px}.themes .on{background:var(--ice);color:var(--night)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="authScreen">
+  <h1>Moroz<br>❄ Music</h1>
+  <input id="username" type="text" placeholder="Логин" autocomplete="username">
+  <input id="password" type="password" placeholder="Пароль" autocomplete="current-password">
+  <button id="loginBtn" class="primary">Войти</button>
+  <button id="registerBtn" class="ghost">Зарегистрироваться</button>
+  <button id="googleBtn" class="ghost"><svg width="18" height="18" viewBox="0 0 48 48" style="vertical-align:-3px;margin-right:8px" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Войти через Google</button>
+  <div id="authError"></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">❄ Moroz Music</div>
+    <span id="userName"></span>
+    <button class="icon" id="searchToggle" aria-label="Поиск">🔍</button>
+    <button class="icon" id="settingsBtn" aria-label="Настройки">⚙</button>
+  </header>
+  <div id="searchBar"><input type="text" id="searchInput" placeholder="Найти песню или исполнителя"></div>
+
+  <main id="mainView">
+    <div class="orb"><canvas id="viz" width="480" height="480"></canvas><div class="disc">❄</div></div>
+    <div><div id="currentSongTitle">Моя волна</div><div id="artist">Нажми ▶, чтобы включить случайный трек</div></div>
+    <div class="seek">
+      <input type="range" id="range" min="0" max="1000" value="0" aria-label="Перемотка">
+      <span id="curTime">0:00</span><span id="durTime">0:00</span>
+    </div>
+    <div class="controls">
+      <button class="icon" id="prevBtn" aria-label="Назад">⏮</button>
+      <button class="play" id="playBtn" aria-label="Играть или пауза">▶</button>
+      <button class="icon" id="nextBtn" aria-label="Дальше">⏭</button>
+    </div>
+    <div class="extra">
+      <button id="repeatBtn" aria-pressed="false">🔁 Повтор</button>
+      <button id="queueBtn">Очередь: 0</button>
+      <span>🔊</span><input type="range" id="volume" min="0" max="1" step="0.01" value="1" aria-label="Громкость">
+    </div>
+  </main>
+
+  <section id="songList"><h2 id="listTitle">Все песни</h2><div id="songListContainer"></div></section>
+  <div id="mini"><button id="miniTitle"></button><button class="icon" id="miniPlay" aria-label="Играть или пауза">▶</button></div>
+
+  <nav>
+    <button class="active" id="navMain"><span>🌊</span>Волна</button>
+    <button id="navSongs"><span>🎵</span>Песни</button>
+    <button id="navLiked"><span>♥</span>Лайки</button>
+    <button id="navAdd" style="display:none"><span>＋</span>Добавить</button>
+  </nav>
+</div>
+
+<div class="modal" id="addModal">
+  <div class="box">
+    <h2 id="formTitle">Добавить песню</h2>
+    <div id="uploadStatus"></div>
+    <input type="text" id="songName" placeholder="Название песни">
+    <input type="text" id="songArtist" placeholder="Исполнитель">
+    <input type="text" id="songUrl" placeholder="Ссылка на MP3 (необязательно)">
+    <input type="file" id="songFile" accept="audio/*">
+    <label for="songCover">Обложка (картинка)</label>
+    <input type="file" id="songCover" accept="image/*">
+    <button class="primary" id="uploadBtn">Добавить</button>
+    <button class="ghost" id="cancelBtn">Отмена</button>
+  </div>
+</div>
+<div class="modal" id="settings">
+  <div class="box">
+    <h2>Настройки</h2>
+    <div class="themes">
+      <button class="ghost" data-t="winter">Зима</button>
+      <button class="ghost" data-t="night">Ночь</button>
+      <button class="ghost" data-t="neon">Неон</button>
+    </div>
+    <button class="ghost" id="logoutBtn">Выйти из аккаунта</button>
+    <button class="primary" id="closeSettings">Готово</button>
+  </div>
+</div>
+<audio id="audio"></audio>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, push, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDty2oBXQYa5bPDLlbCv-oBVx0PMcy6CAs",
+  authDomain: "tema-71232.firebaseapp.com",
+  databaseURL: "https://tema-71232-default-rtdb.firebaseio.com",
+  projectId: "tema-71232",
+  storageBucket: "tema-71232.firebasestorage.app",
+  messagingSenderId: "87444275594",
+  appId: "1:87444275594:web:e5d1914703640489c7c873"
+});
+const auth = getAuth(app), rtdb = getDatabase(app), firestore = getFirestore(app);
+const $ = id => document.getElementById(id);
+let audio = $('audio'), queue = [], repeat = false, editing = null, ctx, analyser;
+const plain = audio, fx = new Audio();
+let currentUser, songs = [], isAdmin = false, current = null, view = 'main', history = [];
+
+// Снег
+for (let i = 0; i < 24; i++) {
+  const f = document.createElement('i');
+  f.className = 'flake'; f.textContent = '❄';
+  f.style.cssText = `left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;
+  document.body.append(f);
+}
+
+// Вход
+async function enter(action) {
+  $('authError').textContent = '';
+  const login = $('username').value.trim(), pass = $('password').value;
+  if (!login || !pass) return $('authError').textContent = 'Введите логин и пароль';
+  if (!/^[a-z0-9_-]{3,20}$/i.test(login)) return $('authError').textContent = 'Логин: 3–20 символов, латинские буквы, цифры, _ или -';
+  try { await action(auth, login.toLowerCase() + '@moroz.music', pass); }
+  catch (e) {
+    $('authError').textContent = {
+      'auth/invalid-credential': 'Неверный логин или пароль',
+      'auth/email-already-in-use': 'Этот логин уже занят',
+      'auth/weak-password': 'Пароль должен быть не короче 6 символов',
+      'auth/too-many-requests': 'Слишком много попыток. Подожди немного.'
+    }[e.code] || 'Не получилось: ' + e.code;
+  }
+}
+$('loginBtn').onclick = () => enter(signInWithEmailAndPassword);
+$('registerBtn').onclick = () => enter(createUserWithEmailAndPassword);
+$('googleBtn').onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
+  .catch(e => $('authError').textContent = 'Ошибка Google: ' + e.code);
+$('logoutBtn').onclick = () => { audio.pause(); queue = []; $('settings').classList.remove('active'); current = null; $('mini').classList.remove('on'); signOut(auth); };
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  $('authScreen').style.display = user ? 'none' : 'flex';
+  $('app').style.display = user ? 'flex' : 'none';
+  if (!user) return;
+  isAdmin = user.email === 'moroz@moroz.music';
+  $('navAdd').style.display = isAdmin ? 'block' : 'none';
+  $('userName').textContent = (user.email?.endsWith('@moroz.music') ? user.email : user.displayName || user.email || '').replace('@moroz.music', '');
+  await loadSongs();
+  restore();
+});
+
+// Песни и лайки
+function saveLocal() {
+  try { localStorage.setItem('moroz_songs', JSON.stringify(songs)); } catch (e) {}
+}
+async function loadSongs() {
+  const map = new Map();
+  try { (await getDocs(collection(firestore, 'songs'))).forEach(d => map.set(d.id, { ...d.data(), id: d.id })); } catch (e) { console.warn(e); }
+  try { Object.entries((await get(ref(rtdb, 'songs'))).val() || {}).forEach(([id, s]) => map.set(id, { ...s, id })); } catch (e) { console.warn(e); }
+  songs = [...map.values()];
+  if (!songs.length) try { songs = JSON.parse(localStorage.getItem('moroz_songs')) || []; } catch (e) {}
+  try {
+    const likes = (await get(ref(rtdb, `users/${currentUser.uid}/likes`))).val() || {};
+    songs.forEach(s => s.liked = !!likes[s.id]);
+  } catch (e) { console.warn(e); }
+  render();
+}
+
+function render() {
+  const box = $('songListContainer'), q = $('searchInput').value.toLowerCase();
+  const list = songs.filter(s => (view === 'queue' ? queue.includes(s.id) : view !== 'liked' || s.liked) && `${s.title} ${s.artist || ''}`.toLowerCase().includes(q));
+  if (view === 'queue') list.sort((a, b) => queue.indexOf(a.id) - queue.indexOf(b.id));
+  $('queueBtn').textContent = 'Очередь: ' + queue.length;
+  box.replaceChildren();
+  if (!list.length) {
+    box.innerHTML = '<p class="empty"></p>';
+    box.firstChild.textContent = q ? 'Ничего не нашлось. Попробуй другое название.' : view === 'queue' ? 'Очередь пуста. Нажми ＋ у песни.' : view === 'liked' ? 'Нажми ♡ у песни, и она появится здесь.' : 'Песен пока нет.';
+  }
+  list.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.style.setProperty('--i', Math.min(i, 12));
+    row.className = 'row' + (current?.id === s.id ? ' now' : '');
+    row.innerHTML = '<button class="pick"><span class="cover"></span><span><b></b><small></small></span></button><button class="like" aria-label="Лайк"></button>';
+    const cover = row.querySelector('.cover'), like = row.querySelector('.like');
+    const hue = 180 + [...s.title].reduce((a, c) => a + c.charCodeAt(0), 0) % 160;
+    cover.style.background = `linear-gradient(135deg,hsl(${hue} 85% 62%),hsl(${hue + 50} 70% 38%))`;
+    setCover(cover, s, [...s.title][0]?.toUpperCase() || '♪');
+    row.querySelector('b').textContent = s.title;
+    row.querySelector('small').textContent = s.artist || '';
+    like.textContent = s.liked ? '♥' : '♡';
+    like.classList.toggle('liked', !!s.liked);
+    row.querySelector('.pick').onclick = () => { play(s); show('main'); };
+    like.onclick = async () => {
+      s.liked = !s.liked; saveLocal(); render();
+      const path = ref(rtdb, `users/${currentUser.uid}/likes/${s.id}`);
+      try { await (s.liked ? set(path, true) : remove(path)); } catch (e) { console.warn(e); }
+    };
+    const act = (label, name, fn) => {
+      const b = document.createElement('button');
+      b.className = 'act'; b.textContent = label; b.title = name; b.ariaLabel = name; b.onclick = fn;
+      row.append(b);
+    };
+    const queued = queue.includes(s.id);
+    act(queued ? '−' : '＋', queued ? 'Убрать из очереди' : 'В очередь', () => {
+      queue = queued ? queue.filter(id => id !== s.id) : [...queue, s.id]; render();
+    });
+    if (isAdmin) { act('✎', 'Изменить', () => openForm(s)); act('🗑', 'Удалить', () => removeSong(s)); }
+    box.append(row);
+  });
+}
+
+// Плеер
+let blobUrl;
+function playable(url = '') {
+  if (!url.startsWith('data:')) return url;
+  const [head, body] = url.split(',');
+  const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  // тип берём из самого файла: подписи от телефона бывают неверными, а iPhone это не прощает
+  const tag = (from, to) => String.fromCharCode(...bytes.slice(from, to));
+  const type = tag(4, 8) === 'ftyp' ? 'audio/mp4'
+    : tag(0, 4) === 'RIFF' ? 'audio/wav'
+    : tag(0, 4) === 'OggS' ? 'audio/ogg'
+    : tag(0, 4) === 'fLaC' ? 'audio/flac'
+    : bytes[0] === 255 && (bytes[1] & 246) === 240 ? 'audio/aac'
+    : tag(0, 3) === 'ID3' || bytes[0] === 255 ? 'audio/mpeg'
+    : head.slice(5).split(';')[0];
+  return blobUrl = URL.createObjectURL(new Blob([bytes], { type }));
+}
+function setCover(el, s, fallback) {
+  if (!s?.cover) return el.textContent = fallback;
+  const img = new Image(); img.src = s.cover; img.alt = '';
+  el.replaceChildren(img);
+}
+function connect() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+    ctx.createMediaElementSource(fx).connect(analyser);
+    analyser.connect(ctx.destination);
+  }
+  ctx.resume();
+}
+let seekTo = 0;
+const posKey = () => 'moroz_pos_' + currentUser.uid;
+function savePos() {
+  if (!currentUser || !current || seekTo) return;
+  try { localStorage.setItem(posKey(), JSON.stringify({ id: current.id, t: audio.currentTime })); } catch (e) {}
+}
+function restore() {
+  if (current) return;
+  try {
+    const p = JSON.parse(localStorage.getItem(posKey()));
+    const s = songs.find(x => x.id === p?.id);
+    if (s) play(s, false, p.t);
+  } catch (e) {}
+}
+function mediaInfo(s) {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: s.title, artist: s.artist || '', album: 'Moroz Music',
+    artwork: [{ src: s.cover || new URL('icon-512.png', location.href).href }]
+  });
+}
+function play(s, remember = true, startAt = 0) {
+  seekTo = startAt;
+  if (remember && current) history.push(current);
+  current = s;
+  $('currentSongTitle').textContent = s.title;
+  $('artist').textContent = s.artist || '';
+  $('miniTitle').textContent = s.title;
+  $('mini').classList.add('on');
+  audio.pause();
+  // Визуализатор читает только загруженные файлы: чужие ссылки через него могут играть без звука
+  audio = /^(data|blob):/.test(s.url) && matchMedia('(pointer: fine)').matches ? fx : plain;
+  if (audio === fx) connect();
+  audio.volume = $('volume').value;
+  audio.src = playable(s.url);
+  mediaInfo(s);
+  setCover(document.querySelector('.disc'), s, '❄');
+  audio.play().catch(e => {
+    if (e.name !== 'AbortError') $('artist').textContent = e.name === 'NotAllowedError' ? 'Нажми ▶ ещё раз' : 'Не удалось воспроизвести: ' + e.name;
+  });
+  render();
+}
+function next() {
+  while (queue.length) {
+    const s = songs.find(x => x.id === queue.shift());
+    if (s) return play(s);
+  }
+  if (!songs.length) return alert('Песен пока нет');
+  const pool = songs.length > 1 ? songs.filter(s => s.id !== current?.id) : songs;
+  play(pool[Math.floor(Math.random() * pool.length)]);
+}
+const toggle = () => !current ? next() : audio.paused ? audio.play() : audio.pause();
+$('playBtn').onclick = $('miniPlay').onclick = toggle;
+$('nextBtn').onclick = next;
+$('prevBtn').onclick = () => history.length ? play(history.pop(), false) : audio.currentTime = 0;
+for (const audio of [plain, fx]) {
+audio.onerror = () => {
+  if (!current || !audio.getAttribute('src')) return;
+  const kind = current.url?.startsWith('data:') ? 'файл ' + current.url.slice(5, current.url.indexOf(';')) : 'ссылка';
+  $('artist').textContent = `Трек не открылся: ошибка ${audio.error?.code}, ${kind}`;
+};
+audio.onended = () => repeat ? audio.play() : next();
+audio.onplay = audio.onpause = () => {
+  $('playBtn').textContent = $('miniPlay').textContent = audio.paused ? '▶' : '❚❚';
+  $('app').classList.toggle('playing', !audio.paused);
+};
+const time = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00';
+audio.ontimeupdate = audio.onloadedmetadata = () => {
+  if (seekTo && audio.readyState) { audio.currentTime = seekTo; seekTo = 0; }
+  if (audio.currentTime) savePos();
+  $('range').value = audio.currentTime / audio.duration * 1000 || 0;
+  $('curTime').textContent = time(audio.currentTime);
+  $('durTime').textContent = time(audio.duration);
+};
+}
+$('range').oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+
+$('repeatBtn').onclick = e => {
+  repeat = !repeat;
+  e.currentTarget.classList.toggle('on', repeat);
+  e.currentTarget.ariaPressed = repeat;
+};
+$('volume').oninput = e => audio.volume = e.target.value;
+$('queueBtn').onclick = () => show('queue');
+
+// Темы
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  try { localStorage.setItem('moroz_theme', t); } catch (e) {}
+}
+let saved; try { saved = localStorage.getItem('moroz_theme'); } catch (e) {}
+setTheme(saved || 'winter');
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+$('settingsBtn').onclick = () => $('settings').classList.add('active');
+$('closeSettings').onclick = () => $('settings').classList.remove('active');
+
+// Экран блокировки и наушники
+if ('mediaSession' in navigator) {
+  const actions = {
+    play: () => audio.play(), pause: () => audio.pause(),
+    previoustrack: () => $('prevBtn').click(), nexttrack: next,
+    seekto: d => audio.currentTime = d.seekTime
+  };
+  for (const [name, fn] of Object.entries(actions)) try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {}
+}
+addEventListener('pointerdown', () => ctx?.resume());
+addEventListener('pagehide', savePos);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+
+// Визуализатор
+const g = $('viz').getContext('2d'), data = new Uint8Array(128);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function draw(t) {
+  requestAnimationFrame(draw);
+  g.clearRect(0, 0, 480, 480);
+  const live = !audio.paused, real = live && audio === fx;
+  if (real) analyser.getByteFrequencyData(data);
+  const bass = calm || !live ? 0 : real ? (data.slice(0, 6).reduce((a, b) => a + b, 0) / 1530) ** 2 : Math.max(0, Math.sin(t / 240)) ** 4 * .7;
+  document.querySelector('.orb').style.setProperty('--bass', bass.toFixed(3));
+  const base = { night: 225, neon: 290 }[document.documentElement.dataset.theme] || 190;
+  for (let i = 0; i < 96; i++) {
+    const k = i < 48 ? i : 95 - i;
+    const v = calm || !live ? .04 : real ? data[k] / 255 : .25 + .2 * Math.sin(t / 180 + k * .6) * Math.sin(t / 410 + k);
+    g.save(); g.translate(240, 240); g.rotate(i / 96 * Math.PI * 2);
+    g.fillStyle = `hsl(${base + k * 3.5} 95% 68%)`;
+    g.fillRect(-3, -158 - v * 80, 6, 6 + v * 80);
+    g.restore();
+  }
+})(0);
+
+// Навигация
+let freshTimer;
+function show(v) {
+  $('songListContainer').classList.add('fresh');
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => $('songListContainer').classList.remove('fresh'), 900);
+  view = v;
+  $('mainView').style.display = v === 'main' ? 'flex' : 'none';
+  $('songList').classList.toggle('active', v !== 'main');
+  $('listTitle').textContent = v === 'queue' ? 'Очередь' : v === 'liked' ? 'Лайкнутые песни' : 'Все песни';
+  [['navMain', 'main'], ['navSongs', 'all'], ['navLiked', 'liked']].forEach(([id, n]) => $(id).classList.toggle('active', n === v));
+  render();
+}
+$('navMain').onclick = () => show('main');
+$('navSongs').onclick = $('miniTitle').onclick = () => show('all');
+$('navLiked').onclick = () => show('liked');
+$('searchToggle').onclick = () => {
+  if ($('searchBar').classList.toggle('active')) { if (view === 'main') show('all'); $('searchInput').focus(); }
+  else { $('searchInput').value = ''; render(); }
+};
+$('searchInput').oninput = () => view === 'main' ? show('all') : render();
+
+// Добавление, изменение и удаление (только moroz)
+const closeModal = () => {
+  $('addModal').classList.remove('active');
+  ['songName', 'songArtist', 'songUrl', 'songFile', 'songCover'].forEach(id => $(id).value = '');
+  $('uploadStatus').textContent = '';
+};
+function openForm(s) {
+  closeModal();
+  editing = s;
+  $('formTitle').textContent = s ? 'Изменить песню' : 'Добавить песню';
+  $('uploadBtn').textContent = s ? 'Сохранить' : 'Добавить';
+  if (s) { $('songName').value = s.title; $('songArtist').value = s.artist || ''; }
+  $('addModal').classList.add('active');
+}
+$('navAdd').onclick = () => openForm(null);
+$('cancelBtn').onclick = closeModal;
+
+const readFile = file => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file);
+});
+async function shrink(file) {
+  const img = await createImageBitmap(file), c = document.createElement('canvas');
+  const side = Math.min(img.width, img.height);
+  c.width = c.height = 300;
+  c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 300, 300);
+  return c.toDataURL('image/jpeg', .8);
+}
+const warn = e => alert('Firestore не обновился: ' + e.message);
+
+$('uploadBtn').onclick = async () => {
+  if (!isAdmin) return;
+  const old = editing, status = $('uploadStatus');
+  const title = $('songName').value.trim(), artist = $('songArtist').value.trim() || 'Неизвестен';
+  const file = $('songFile').files[0], pic = $('songCover').files[0];
+  let url = $('songUrl').value.trim() || old?.url;
+  if (!title) return status.textContent = 'Введите название песни';
+  if (!file && !url) return status.textContent = 'Выберите файл или вставьте ссылку на MP3';
+  if (file && file.size > 7 * 1024 * 1024) return status.textContent = 'Файл больше 7 МБ. Сожми его или вставь ссылку.';
+  status.textContent = 'Сохраняю…';
+  $('uploadBtn').disabled = true;
+  try {
+    if (file) url = await readFile(file);
+    const song = { title, artist, url };
+    const cover = pic ? await shrink(pic) : old?.cover;
+    if (cover) song.cover = cover;
+    const id = old?.id || push(ref(rtdb, 'songs')).key;
+    await set(ref(rtdb, 'songs/' + id), song);
+    setDoc(doc(firestore, 'songs', id), { ...song, id }).catch(warn);
+    if (old) Object.assign(old, song); else songs.push({ ...song, id });
+    if (current?.id === id) {
+      $('currentSongTitle').textContent = $('miniTitle').textContent = title;
+      $('artist').textContent = artist;
+      setCover(document.querySelector('.disc'), song, '❄');
+    }
+    saveLocal(); render(); closeModal();
+  } catch (e) { status.textContent = 'Ошибка: ' + e.message; }
+  finally { $('uploadBtn').disabled = false; }
+};
+
+async function removeSong(s) {
+  // подтверждение перед удалением
+  if (!isAdmin || !confirm(`Удалить «${s.title}»?`)) return;
+  try { await remove(ref(rtdb, 'songs/' + s.id)); }
+  catch (e) { return alert('Не удалось удалить: ' + e.message); }
+  deleteDoc(doc(firestore, 'songs', s.id)).catch(warn);
+  songs = songs.filter(x => x.id !== s.id);
+  queue = queue.filter(id => id !== s.id);
+  history = history.filter(x => x.id !== s.id);
+  if (current?.id === s.id) {
+    audio.pause(); audio.removeAttribute('src'); current = null;
+    $('currentSongTitle').textContent = 'Моя волна';
+    $('artist').textContent = '';
+    $('mini').classList.remove('on');
+    setCover(document.querySelector('.disc'), null, '❄');
+  }
+  saveLocal(); render();
+}
+</script>
+</body>
+</html>
